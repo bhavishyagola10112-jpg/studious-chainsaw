@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#020617;
+  --card:rgba(255,255,255,.07);
+  --text:#e5e7eb;
+  --accent:#38bdf8;
+  --border:rgba(255,255,255,.18);
+  --input:#e0f2fe;
+}
+
+.light{
+  --bg:#f8fafc;
+  --card:#ffffff;
+  --text:#0f172a;
+  --accent:#2563eb;
+  --border:#e5e7eb;
+  --input:#0f172a;
+}
+
+*{
+  box-sizing:border-box;
+  font-family:system-ui,-apple-system;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(circle at top,var(--accent),var(--bg));
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:var(--text);
+}
+
+.app{
+  width:100%;
+  max-width:480px;
+  background:var(--card);
+  backdrop-filter:blur(20px);
+  border:1px solid var(--border);
+  border-radius:26px;
+  padding:22px;
+  box-shadow:0 40px 90px rgba(0,0,0,.45);
+}
+
+select,input{
+  width:100%;
+  padding:15px;
+  border-radius:16px;
+  border:1px solid var(--border);
+  background:transparent;
+  margin-bottom:12px;
+  font-size:15px;
+}
+
+input{
+  color:var(--input);
+  font-weight:600;
+}
+
+input:focus{
+  outline:none;
+  box-shadow:0 0 0 2px var(--accent);
+}
+
+select{
+  color:var(--text);
+}
+
+select option{color:black}
+
+.controls{
+  display:flex;
+  gap:10px;
+}
+
+button{
+  flex:1;
+  padding:14px;
+  border-radius:16px;
+  border:none;
+  cursor:pointer;
+  font-size:15px;
+  color:white;
+  background:linear-gradient(135deg,#38bdf8,#6366f1);
+  transition:.25s;
+}
+
+button:hover{
+  transform:translateY(-1px);
+}
+
+button.secondary{
+  background:transparent;
+  border:1px solid var(--accent);
+  color:var(--accent);
+}
+
+button i{margin-right:6px}
+
+.result{
+  margin-top:14px;
+  font-size:18px;
+  font-weight:700;
+  text-align:center;
+}
+
+.history{
+  margin-top:16px;
+  border-top:1px solid var(--border);
+  padding-top:12px;
+}
+
+.history h4{
+  margin:0 0 8px;
+  font-size:14px;
+  opacity:.8;
+}
+
+.history ul{
+  list-style:none;
+  padding:0;
+  margin:0;
+  max-height:120px;
+  overflow:auto;
+}
+
+.history li{
+  font-size:13px;
+  padding:6px 0;
+  border-bottom:1px dashed var(--border);
+}
+
+footer{
+  margin-top:16px;
+  overflow:hidden;
+  white-space:nowrap;
+  border-top:1px solid var(--border);
+  padding-top:10px;
+}
+
+footer span{
+  display:inline-block;
+  animation:slide 14s linear infinite;
+  font-weight:800;
+  background:linear-gradient(90deg,#22c55e,#38bdf8,#f472b6,#facc15);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+@keyframes slide{
+  from{transform:translateX(100%)}
+  to{transform:translateX(-100%)}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<select id="category"></select>
+
+<input type="number" id="value" placeholder="Enter value">
+
+<select id="from"></select>
+<select id="to"></select>
+
+<div class="controls">
+  <button onclick="convert()"><i class="fa-solid fa-rotate"></i>Convert</button>
+  <button class="secondary" onclick="sample()"><i class="fa-solid fa-flask"></i></button>
+  <button class="secondary" onclick="toggleTheme()"><i class="fa-solid fa-moon"></i></button>
+</div>
+
+<div class="result" id="result"></div>
+
+<div class="history">
+  <h4>🕘 History</h4>
+  <ul id="history"></ul>
+  <button class="secondary" style="margin-top:8px" onclick="clearHistory()">
+    <i class="fa-solid fa-trash"></i> Clear
+  </button>
+</div>
+
+<footer>
+  <span>If there is any fault in any tool please let us know ✨</span>
+</footer>
+
+</div>
+
+<script>
+const data={
+  Length:{Meter:1,Kilometer:1000,Centimeter:.01,Millimeter:.001,Mile:1609.34,Foot:.3048,Inch:.0254},
+  Weight:{Gram:1,Kilogram:1000,Milligram:.001,Pound:453.592,Ounce:28.3495},
+  Area:{'Sq Meter':1,'Sq Km':1e6,'Sq Foot':.092903,'Sq Inch':.00064516,Acre:4046.86},
+  Volume:{Liter:1,Milliliter:.001,'Cubic Meter':1000,Gallon:3.785},
+  Time:{Second:1,Minute:60,Hour:3600,Day:86400},
+  Speed:{'m/s':1,'km/h':.277778,'mph':.44704},
+  Data:{Byte:1,KB:1024,MB:1048576,GB:1073741824},
+  Energy:{Joule:1,Calorie:4.184,'kWh':3.6e6},
+  Power:{Watt:1,Kilowatt:1000,Horsepower:745.7},
+  Pressure:{Pascal:1,Bar:100000,PSI:6894.76}
+};
+
+const cat=document.getElementById("category");
+const from=document.getElementById("from");
+const to=document.getElementById("to");
+const historyList=document.getElementById("history");
+
+Object.keys(data).forEach(k=>{
+  cat.innerHTML+=`<option>${k}</option>`;
+});
+
+function loadUnits(){
+  from.innerHTML=to.innerHTML="";
+  Object.keys(data[cat.value]).forEach(u=>{
+    from.innerHTML+=`<option>${u}</option>`;
+    to.innerHTML+=`<option>${u}</option>`;
+  });
+}
+cat.onchange=loadUnits;
+loadUnits();
+
+function convert(){
+  let v = parseFloat(value.value);
+  if (isNaN(v)) {
+    result.innerText = "⚠️ Enter value";
+    return;
+  }
+
+  let fromUnit = from.value;
+  let toUnit = to.value;
+
+  let r = v * data[cat.value][fromUnit] / data[cat.value][toUnit];
+  r = r.toFixed(4);
+
+  result.innerText = `${v} ${fromUnit} → ${r} ${toUnit}`;
+  addHistory(`${v} ${fromUnit} → ${r} ${toUnit}`);
+}
+
+function addHistory(text){
+  let li=document.createElement("li");
+  li.textContent=text;
+  historyList.prepend(li);
+}
+
+function clearHistory(){
+  historyList.innerHTML="";
+}
+
+function sample(){
+  value.value=100;
+  result.innerText="Sample loaded ✔️";
+}
+
+function toggleTheme(){
+  document.body.classList.toggle("light");
+}
+</script>
+</body>
+</html>
